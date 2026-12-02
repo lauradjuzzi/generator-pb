@@ -166,15 +166,18 @@ class PbDocumentController extends Controller
             'Nominal Kredit harus sama dengan Nominal Debet.',
         ]);
 
-        $pimpinan = Leader::where('signatory_type', 'pimpinan')
-            ->where('is_active', true)
-            ->first();
+        $leader = $this->getLeaderForDate($validated['date_from']);
 
-        $pimpinanBagian = Leader::where('signatory_type', 'pimpinan_bagian')
-            ->where('is_active', true)
-            ->first();
+        if (!$leader) {
+            $leader = Leader::where('signatory_type', 'pimpinan_bagian')
+                ->where('is_active', true)
+                ->first()
+                ?? Leader::where('signatory_type', 'pimpinan')
+                ->where('is_active', true)
+                ->first();
+        }
 
-        if (!$pimpinan && !$pimpinanBagian) {
+        if (!$leader) {
             return back()
                 ->withInput()
                 ->withErrors([
@@ -188,8 +191,7 @@ class PbDocumentController extends Controller
             $validated,
             $topupType,
             $documentType,
-            $pimpinan,
-            $pimpinanBagian,
+            $leader,
             $user
         ) {
 
@@ -207,20 +209,16 @@ class PbDocumentController extends Controller
                 ]);
             }
 
-            if ($pimpinanBagian) {
-                $signatoryType = 'pimpinan_bagian';
-                $firstPosition = $pimpinanBagian->first_position;
-                $firstName = $pimpinanBagian->first_name;
-                $secondPosition = $pimpinanBagian->second_position;
-                $secondName = $pimpinanBagian->second_name;
-                $leaderId = $pimpinanBagian->id;
-            } else {
-                $signatoryType = 'pimpinan';
-                $firstPosition = $pimpinan->first_position;
-                $firstName = $pimpinan->first_name;
+            $signatoryType = $leader->signatory_type;
+            $firstPosition = $leader->first_position;
+            $firstName = $leader->first_name;
+            $secondPosition = $leader->second_position;
+            $secondName = $leader->second_name;
+            $leaderId = $leader->id;
+
+            if ($signatoryType === 'pimpinan') {
                 $secondPosition = null;
                 $secondName = null;
-                $leaderId = $pimpinan->id;
             }
 
             PbDocument::where('topup_type_id', $topupType->id)
@@ -240,7 +238,7 @@ class PbDocumentController extends Controller
                 'leader_id' => $leaderId,
                 'leader_name_snapshot' => $firstName,
                 'leader_position_snapshot' => $firstPosition,
-                'signature_date' => now()->toDateString(),
+                'signature_date' => $validated['date_from'],
                 'created_by' => $user->id,
                 'signatory_type' => $signatoryType,
                 'first_signatory_position' => $firstPosition,
@@ -453,63 +451,39 @@ class PbDocumentController extends Controller
             ]);
         }
 
-        $pimpinan = Leader::where('signatory_type', 'pimpinan')
-            ->where('is_active', true)
-            ->first();
+        $leader = $this->getLeaderForDate($validated['date_from']);
 
-        $pimpinanBagian = Leader::where(
-            'signatory_type',
-            'pimpinan_bagian'
-        )
-            ->where('is_active', true)
-            ->first();
+        if (!$leader) {
+            $referenceDocument = $pb01 ?? $pb02;
+            $leader = Leader::find($referenceDocument->leader_id);
+        }
 
-        if (!$pimpinan && !$pimpinanBagian) {
-            return back()->withErrors([
-                'leader' =>
-                'Belum ada pimpinan atau pimpinan bagian yang aktif.',
-            ]);
+        if (!$leader) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'leader' => 'Data pimpinan untuk dokumen ini tidak ditemukan.',
+                ]);
         }
 
         DB::transaction(function () use (
             $validated,
             $pb01,
             $pb02,
-            $pimpinan,
-            $pimpinanBagian
+            $leader
         ) {
 
-            if ($pimpinanBagian) {
-                $signatoryType = 'pimpinan_bagian';
+            $signatoryType = $leader->signatory_type;
 
-                $firstPosition =
-                    $pimpinanBagian->first_position;
+            $firstPosition = $leader->first_position;
+            $firstName = $leader->first_name;
+            $secondPosition = $leader->second_position;
+            $secondName = $leader->second_name;
+            $leaderId = $leader->id;
 
-                $firstName =
-                    $pimpinanBagian->first_name;
-
-                $secondPosition =
-                    $pimpinanBagian->second_position;
-
-                $secondName =
-                    $pimpinanBagian->second_name;
-
-                $leaderId =
-                    $pimpinanBagian->id;
-            } else {
-                $signatoryType = 'pimpinan';
-
-                $firstPosition =
-                    $pimpinan->first_position;
-
-                $firstName =
-                    $pimpinan->first_name;
-
+            if ($signatoryType === 'pimpinan') {
                 $secondPosition = null;
                 $secondName = null;
-
-                $leaderId =
-                    $pimpinan->id;
             }
 
             $documents = collect([
@@ -550,7 +524,7 @@ class PbDocumentController extends Controller
                     $firstPosition,
 
                     'signature_date' =>
-                    now()->toDateString(),
+                    $validated['date_from'],
 
                     'signatory_type' =>
                     $signatoryType,
@@ -634,6 +608,48 @@ class PbDocumentController extends Controller
             );
     }
 
+    private function getLeaderForDate($date): ?Leader
+    {
+        return Leader::whereNotNull('effective_date')
+            ->whereDate('effective_date', '<=', $date)
+            ->orderByDesc('effective_date')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    private function applyLeaderForDocumentDate(PbDocument $document): void
+    {
+        $entry = $document->sections->first()?->entries->first();
+        $date = $entry?->date_from;
+
+        if (!$date) {
+            return;
+        }
+
+        $leader = $this->getLeaderForDate($date);
+
+        $document->setAttribute('signature_date', $date);
+
+        if (!$leader) {
+            return;
+        }
+
+        $document->setAttribute('leader_id', $leader->id);
+        $document->setAttribute('leader_name_snapshot', $leader->first_name);
+        $document->setAttribute('leader_position_snapshot', $leader->first_position);
+        $document->setAttribute('signatory_type', $leader->signatory_type);
+        $document->setAttribute('first_signatory_position', $leader->first_position);
+        $document->setAttribute('first_signatory_name', $leader->first_name);
+        $document->setAttribute('second_signatory_position', $leader->second_position);
+        $document->setAttribute('second_signatory_name', $leader->second_name);
+
+        if ($leader->signatory_type === 'pimpinan') {
+            $document->setAttribute('second_signatory_position', null);
+            $document->setAttribute('second_signatory_name', null);
+        }
+    }
+
     public function preview(
         Request $request,
         TopupType $topupType
@@ -692,6 +708,14 @@ class PbDocumentController extends Controller
                 ]);
         }
 
+        if ($pb01) {
+            $this->applyLeaderForDocumentDate($pb01);
+        }
+
+        if ($pb02) {
+            $this->applyLeaderForDocumentDate($pb02);
+        }
+
         return view('topup.preview', compact(
             'topupType',
             'pb01',
@@ -740,6 +764,8 @@ class PbDocumentController extends Controller
         $spreadsheet = $generator->loadTemplate();
 
         foreach ($documents as $document) {
+            $this->applyLeaderForDocumentDate($document);
+
             $generator->fillDocument(
                 $spreadsheet,
                 $document
@@ -802,6 +828,8 @@ class PbDocumentController extends Controller
         $spreadsheet = $generator->loadTemplate();
 
         foreach ($documents as $item) {
+            $this->applyLeaderForDocumentDate($item);
+
             $generator->fillDocument(
                 $spreadsheet,
                 $item

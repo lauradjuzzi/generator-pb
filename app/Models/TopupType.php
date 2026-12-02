@@ -19,6 +19,10 @@ class TopupType extends Model
         'default_credit_account_number',
         'default_credit_account_name',
         'default_credit_description',
+
+        'default_penerusan_bi_credit_account_number',
+        'default_penerusan_bi_credit_account_name',
+        'default_penerusan_bi_credit_description',
     ];
 
     protected function casts(): array

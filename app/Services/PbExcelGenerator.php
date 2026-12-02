@@ -308,16 +308,18 @@ class PbExcelGenerator
 
     public function terbilang(float $angka): string
     {
-        $angka = round($angka, 2);
+        $isNegative = $angka < 0;
 
-        $angka = number_format(
-            abs($angka),
+        $angka = round(abs($angka), 2);
+
+        $formatted = number_format(
+            $angka,
             2,
             '.',
             ''
         );
 
-        [$rupiah, $desimal] = explode('.', $angka);
+        [$rupiah, $desimal] = explode('.', $formatted);
 
         $rupiah = (int) $rupiah;
         $desimal = (int) $desimal;
@@ -338,7 +340,7 @@ class PbExcelGenerator
 
         $hasil = trim($hasil);
 
-        if ($angka < 0) {
+        if ($isNegative) {
             $hasil = 'minus ' . $hasil;
         }
 

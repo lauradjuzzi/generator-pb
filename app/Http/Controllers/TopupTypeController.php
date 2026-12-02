@@ -29,6 +29,10 @@ class TopupTypeController extends Controller
             'default_credit_account_number' => ['nullable', 'string', 'max:16'],
             'default_credit_account_name' => ['nullable', 'string', 'max:150'],
             'default_credit_description' => ['nullable', 'string'],
+
+            'default_penerusan_bi_credit_account_number' => ['nullable', 'string', 'max:16'],
+            'default_penerusan_bi_credit_account_name' => ['nullable', 'string', 'max:150'],
+            'default_penerusan_bi_credit_description' => ['nullable', 'string'],
         ]);
 
         $validated['slug'] = Str::slug($validated['name']);
@@ -68,6 +72,10 @@ class TopupTypeController extends Controller
             'default_credit_account_number' => ['nullable', 'string', 'max:16'],
             'default_credit_account_name' => ['nullable', 'string', 'max:150'],
             'default_credit_description' => ['nullable', 'string'],
+
+            'default_penerusan_bi_credit_account_number' => ['nullable', 'string', 'max:16'],
+            'default_penerusan_bi_credit_account_name' => ['nullable', 'string', 'max:150'],
+            'default_penerusan_bi_credit_description' => ['nullable', 'string'],
         ]);
 
         $validated['slug'] = Str::slug($validated['name']);

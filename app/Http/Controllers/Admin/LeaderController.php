@@ -61,9 +61,14 @@ class LeaderController extends Controller
         if (!$leader->is_active) {
             Leader::where('signatory_type', $leader->signatory_type)
                 ->where('is_active', true)
-                ->update(['is_active' => false]);
+                ->update([
+                    'is_active' => false,
+                ]);
 
-            $leader->update(['is_active' => true]);
+            $leader->update([
+                'is_active' => true,
+                'effective_date' => now()->toDateString(),
+            ]);
 
             return redirect()
                 ->route('leaders.index')
@@ -73,11 +78,16 @@ class LeaderController extends Controller
                 );
         }
 
-        $leader->update(['is_active' => false]);
+        $leader->update([
+            'is_active' => false,
+        ]);
 
         return redirect()
             ->route('leaders.index')
-            ->with('success', 'Pimpinan berhasil dinonaktifkan.');
+            ->with(
+                'success',
+                'Pimpinan berhasil dinonaktifkan.'
+            );
     }
 
     public function destroy(Leader $leader)

@@ -12,6 +12,7 @@ class Leader extends Model
         'first_name',
         'second_position',
         'second_name',
+        'effective_date',
         'is_active',
         'sort_order',
     ];
@@ -19,6 +20,7 @@ class Leader extends Model
     protected function casts(): array
     {
         return [
+            'effective_date' => 'date',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];

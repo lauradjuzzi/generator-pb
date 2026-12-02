@@ -51,7 +51,7 @@
                     <a href="{{ route('topup.leave-to', $topupType->slug) }}"
                         class="app-nav-item {{ request()->routeIs('topup.show') && request()->route('topupType')?->slug === $topupType->slug ? 'active' : '' }}">
                         <span class="app-nav-icon">＋</span>
-                        <span>Top Up {{ $topupType->name }}</span>
+                        <span>{{ $topupType->name }}</span>
                     </a>
                 @endforeach
 

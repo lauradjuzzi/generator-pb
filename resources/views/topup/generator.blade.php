@@ -277,7 +277,7 @@
                             </label>
 
                             <textarea id="pb01_credit_description" name="credit_description" rows="3"
-                                placeholder="Masukkan keterangan transaksi kredit">{{ old('credit_description', $topupType->default_credit_description) }}</textarea>
+                                placeholder="Masukkan keterangan transaksi kredit">{{ old('credit_description', $topupType->default_debit_description) }}</textarea>
 
                         </div>
 
@@ -388,7 +388,7 @@
                             </label>
 
                             <input type="text" id="pb02_debit_account_number" name="debit_account_number"
-                                value="{{ old('debit_account_number', $topupType->default_debit_account_number) }}"
+                                value="{{ old('debit_account_number', $topupType->default_credit_account_number) }}"
                                 maxlength="16" inputmode="numeric" pattern="[0-9]*" class="pb02-number"
                                 placeholder="Masukkan nomor rekening" required>
 
@@ -407,7 +407,7 @@
                             </label>
 
                             <input type="text" id="pb02_debit_account_name" name="debit_account_name"
-                                value="{{ old('debit_account_name', $topupType->default_debit_account_name) }}"
+                                value="{{ old('debit_account_name', $topupType->default_credit_account_name) }}"
                                 placeholder="Masukkan nama rekening" required>
 
                         </div>
@@ -466,7 +466,7 @@
                             </label>
 
                             <input type="text" id="pb02_credit_account_number" name="credit_account_number"
-                                value="{{ old('credit_account_number', $topupType->default_credit_account_number) }}"
+                                value="{{ old('credit_account_number', $topupType->default_penerusan_bi_credit_account_number) }}"
                                 maxlength="16" inputmode="numeric" pattern="[0-9]*" class="pb02-number"
                                 placeholder="Masukkan nomor rekening" required>
 
@@ -485,7 +485,7 @@
                             </label>
 
                             <input type="text" id="pb02_credit_account_name" name="credit_account_name"
-                                value="{{ old('credit_account_name', $topupType->default_credit_account_name) }}"
+                                value="{{ old('credit_account_name', $topupType->default_penerusan_bi_credit_account_name) }}"
                                 placeholder="Masukkan nama rekening" required>
 
                         </div>
@@ -516,7 +516,7 @@
                             </label>
 
                             <textarea id="pb02_credit_description" name="credit_description" rows="3"
-                                placeholder="Masukkan keterangan transaksi kredit">{{ old('credit_description', $topupType->default_credit_description) }}</textarea>
+                                placeholder="Masukkan keterangan transaksi kredit">{{ old('credit_description', $topupType->default_penerusan_bi_credit_description) }}</textarea>
 
                         </div>
 
